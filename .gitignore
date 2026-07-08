@@ -1,0 +1,16 @@
+# dependencies & build output
+node_modules/
+dist/
+
+# internal working material — never publish to this PoC repo
+docs/
+tests/
+scripts/
+tsconfig.tsbuildinfo
+.smoke/
+
+# local & editor
+.DS_Store
+*.local
+.env
+.env.*
