@@ -1,0 +1,113 @@
+/* ============================================================
+   Engagement Lifecycle — design tokens
+   Derived from the University of Manchester "Manchester 2035" (M2035)
+   brand: purple #660099 over warm paper #F3F2E9 and aubergine ink,
+   with a bold accent set used one-dominant-per-context. Each lifecycle
+   stage owns one accent so the stage colour system lives in one place.
+   Fonts are free equivalents of M2035's geometric grotesque — swap for
+   the licensed brand face when confirmed.
+   ============================================================ */
+
+@import url('https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap');
+
+:root {
+  /* --- M2035 core --- */
+  --c-paper: #F3F2E9;        /* warm off-white — main canvas */
+  --c-paper-2: #FBFAF4;      /* raised surface (cards) */
+  --c-ink: #281D2B;          /* aubergine near-black — text + dark surfaces */
+  --c-ink-2: #4A3E4E;        /* secondary text */
+  --c-ink-3: #7A6E7E;        /* muted / captions */
+
+  --c-purple: #660099;       /* UoM purple — primary actions, brand */
+  --c-purple-bright: #7d1bb5;
+  --c-purple-tint: #efe3f6;  /* light purple wash */
+
+  /* --- M2035 accent set (exact brand hexes) --- */
+  --c-teal: #097671;
+  --c-green: #1DBD66;
+  --c-lime: #BBE64F;
+  --c-violet: #9761FD;
+  --c-mauve: #96607D;
+  --c-orange: #F95920;
+  --c-amber: #FA9C43;
+  --c-red: #FF334C;          /* reserved for "needs action / overdue" */
+  --c-steel: #37639E;
+
+  /* --- Lifecycle stage colours (the signature system) ---
+     v0.7.0: every stage now has a paired TEXT token, and every
+     ground/text pair meets WCAG 2.2 AA (≥ 4.5:1). Violet darkened
+     from #9761FD (3.9:1 white) to #7A45E6 (5.5:1 white). */
+  --stage-scoping: #7A45E6;  /* violet (darkened) — earliest, exploratory */
+  --stage-plan: #097671;     /* teal — formalising */
+  --stage-deliver: #FA9C43;  /* amber — happening */
+  --stage-report: #F95920;   /* orange — reflecting */
+  --stage-closed: #1DBD66;   /* green — complete */
+  --stage-cancelled: #96607D;/* mauve — abandoned */
+
+  /* Text colour to place ON each stage colour (AA-verified pairs). */
+  --stage-scoping-tx: #ffffff;  /* 5.5:1 */
+  --stage-plan-tx: #ffffff;     /* 5.5:1 */
+  --stage-deliver-tx: #281D2B;  /* 7.6:1 (ink on amber) */
+  --stage-report-tx: #281D2B;   /* 5.0:1 (ink on orange) */
+  --stage-closed-tx: #281D2B;   /* 6.6:1 (ink on green) */
+  --stage-cancelled-tx: #ffffff;/* 5.0:1 */
+
+  /* Soft tints of each stage for fills/backgrounds (12% over paper) */
+  --stage-scoping-soft: #ece1ff;
+  --stage-plan-soft: #d5e8e7;
+  --stage-deliver-soft: #feead2;
+  --stage-report-soft: #fdd9cc;
+  --stage-closed-soft: #d3f3e0;
+  --stage-cancelled-soft: #ece0e8;
+
+  /* --- Functional --- */
+  --c-focus: #660099;
+  --c-attention: #FF334C;    /* overdue / needs action */
+  --c-attention-soft: #ffdfe3;
+  --c-ok: #1DBD66;
+  --c-line: rgba(40, 29, 43, 0.14);
+  --c-line-strong: rgba(40, 29, 43, 0.26);
+  --c-line-dark: rgba(243, 242, 233, 0.18);
+
+  /* --- Type --- */
+  --font-display: 'Archivo', system-ui, sans-serif;  /* headings, wordmark */
+  --font-body: 'Inter', system-ui, -apple-system, sans-serif;  /* body + data */
+  --fs-900: clamp(2.2rem, 5vw, 3.4rem);
+  --fs-800: clamp(1.7rem, 3.4vw, 2.4rem);
+  --fs-700: clamp(1.35rem, 2.4vw, 1.7rem);
+  --fs-600: 1.2rem;
+  --fs-500: 1.02rem;
+  --fs-400: 0.94rem;
+  --fs-300: 0.82rem;
+  --fs-200: 0.72rem;
+  --lh-tight: 1.08;
+  --lh-snug: 1.28;
+  --lh-body: 1.58;
+
+  /* --- Space (8px base) --- */
+  --s-1: 0.25rem; --s-2: 0.5rem; --s-3: 0.75rem; --s-4: 1rem;
+  --s-5: 1.5rem; --s-6: 2rem; --s-7: 3rem; --s-8: 4rem; --s-9: 6rem;
+
+  /* --- Radii & shadow — M2035 leans on generous rounded rectangles --- */
+  --r-sm: 8px; --r-md: 14px; --r-lg: 22px; --r-xl: 30px; --r-pill: 999px;
+  --shadow-1: 0 1px 3px rgba(40, 29, 43, 0.10), 0 4px 14px rgba(40, 29, 43, 0.06);
+  --shadow-2: 0 8px 30px rgba(40, 29, 43, 0.14);
+
+  /* --- Layout --- */
+  --maxw: 1240px;
+  --maxw-text: 68ch;
+  --nav-h: 64px;
+
+  /* --- Motion --- */
+  --motion-fast: 130ms;
+  --motion-med: 260ms;
+  --ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+/* Map a stage name to its colour + soft tint via [data-stage] on any wrapper. */
+[data-stage='scoping']   { --stage: var(--stage-scoping);   --stage-soft: var(--stage-scoping-soft);   --stage-tx: var(--stage-scoping-tx); }
+[data-stage='plan']      { --stage: var(--stage-plan);      --stage-soft: var(--stage-plan-soft);      --stage-tx: var(--stage-plan-tx); }
+[data-stage='deliver']   { --stage: var(--stage-deliver);   --stage-soft: var(--stage-deliver-soft);   --stage-tx: var(--stage-deliver-tx); }
+[data-stage='report']    { --stage: var(--stage-report);    --stage-soft: var(--stage-report-soft);    --stage-tx: var(--stage-report-tx); }
+[data-stage='closed']    { --stage: var(--stage-closed);    --stage-soft: var(--stage-closed-soft);    --stage-tx: var(--stage-closed-tx); }
+[data-stage='cancelled'] { --stage: var(--stage-cancelled); --stage-soft: var(--stage-cancelled-soft); --stage-tx: var(--stage-cancelled-tx); }

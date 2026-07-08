@@ -1,0 +1,71 @@
+/* ============================================================
+   Global base — reset, typography, layout primitives, a11y.
+   ============================================================ */
+
+*, *::before, *::after { box-sizing: border-box; }
+* { margin: 0; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  font-family: var(--font-body);
+  font-size: var(--fs-400);
+  line-height: var(--lh-body);
+  color: var(--c-ink);
+  background: var(--c-paper);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+h1, h2, h3, h4 { font-family: var(--font-display); line-height: var(--lh-tight); font-weight: 700; letter-spacing: -0.01em; }
+h1 { font-size: var(--fs-900); }
+h2 { font-size: var(--fs-800); }
+h3 { font-size: var(--fs-700); }
+
+a { color: var(--c-purple); text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+button { font-family: inherit; font-size: inherit; cursor: pointer; }
+
+input, select, textarea { font-family: inherit; font-size: var(--fs-400); color: var(--c-ink); }
+
+/* Numeric tabular alignment wherever numbers matter (a data tool). */
+.tnum, table, .stat__value { font-variant-numeric: tabular-nums; }
+
+/* Visible keyboard focus everywhere. */
+:focus-visible {
+  outline: 3px solid var(--c-focus);
+  outline-offset: 2px;
+  border-radius: 3px;
+}
+
+/* Layout primitives */
+.container { width: 100%; max-width: var(--maxw); margin-inline: auto; padding-inline: var(--s-5); }
+.stack > * + * { margin-top: var(--s-4); }
+.cluster { display: flex; flex-wrap: wrap; gap: var(--s-3); align-items: center; }
+.spread { display: flex; flex-wrap: wrap; gap: var(--s-3); align-items: center; justify-content: space-between; }
+.muted { color: var(--c-ink-3); }
+.small { font-size: var(--fs-300); }
+
+/* Skip link */
+.skip-link {
+  position: absolute; left: var(--s-3); top: -60px;
+  background: var(--c-ink); color: var(--c-paper);
+  padding: var(--s-2) var(--s-4); border-radius: var(--r-sm); z-index: 100;
+  transition: top var(--motion-fast) var(--ease);
+}
+.skip-link:focus { top: var(--s-3); }
+
+/* Reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.001ms !important; transition-duration: 0.001ms !important; }
+}
+html[data-motion='reduce'] *, html[data-motion='reduce'] *::before, html[data-motion='reduce'] *::after {
+  animation-duration: 0.001ms !important; transition-duration: 0.001ms !important;
+}
+
+/* Screen-reader-only */
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0;
+}
