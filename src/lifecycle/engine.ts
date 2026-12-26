@@ -241,6 +241,7 @@ export const ACTIONS = {
   closedSelf: 'Closed by submitter (self-reported)',
   verificationRequested: 'Requested FSE verification',
   verified: 'Verified by FSE',
+  reachConfirmed: 'Confirmed reach figures',
 } as const;
 
 /* ---------- Transition builders ----------
@@ -318,6 +319,37 @@ export function buildVerify(a: Activity, by: string): TransitionChange {
     approval: 'approved', action: ACTIONS.verified, by,
     patch: { verified: true, verifiedAt: new Date().toISOString(), verifiedBy: by },
     emails: [emailTemplates.verified(a)],
+  };
+}
+
+/** v6: does this record hold an earlier reach figure nobody has split? */
+export function needsReachConfirmation(a: Activity): boolean {
+  return a.deliver?.legacyReach !== undefined;
+}
+
+/** Lead: settle an earlier reach figure. Allowed at any stage, closed
+ *  included, and leaves stage, approval and verification alone. A
+ *  recorded attendance is never changed here; it can only be supplied
+ *  where there was none. The old figure is kept in the audit note. */
+export function buildConfirmReach(
+  a: Activity, by: string, figures: { inPerson?: number; online?: number },
+): TransitionChange {
+  if (!needsReachConfirmation(a)) throw new Error('There is no earlier reach figure to confirm.');
+  if (leadOf(a).email !== by) throw new Error('Only the lead can confirm the reach figures.');
+  const { legacyReach, ...deliver } = a.deliver!;
+  const attendance = deliver.attendance ?? figures.inPerson;
+  const given = deliver.attendance === undefined ? [figures.inPerson, figures.online] : [figures.online];
+  if (given.every(n => n === undefined)) throw new Error('Enter a figure. Use 0 if there was no audience of that kind.');
+  if (given.some(n => n !== undefined && (!Number.isInteger(n) || n < 0))) throw new Error('Use whole numbers, 0 or more.');
+  const say = (n?: number) => (n === undefined ? 'not recorded' : n.toLocaleString('en-GB'));
+  return {
+    action: ACTIONS.reachConfirmed, by,
+    note: `Earlier reach figure ${say(legacyReach)}. Now in person: ${say(attendance)}; online: ${say(figures.online)}.`,
+    patch: { deliver: {
+      ...deliver,
+      ...(attendance !== undefined ? { attendance } : {}),
+      ...(figures.online !== undefined ? { onlineReach: figures.online } : {}),
+    } },
   };
 }
 

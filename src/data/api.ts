@@ -1,7 +1,7 @@
 import type {
   Activity, ActivityQuery, Stage, ApprovalState, AuditEntry, SimulatedEmail,
   PartnerOrganisation, StrategicPriority, CompetencyFramework, EvidenceClaim, Resource,
-  EvaluationCoreSet, CollaborationRequest,
+  EvaluationCoreSet, CollaborationRequest, DeliverBlock,
 } from './types';
 import { leadOf, isContributor, SCHEMA_VERSION, approvalForAuditAction } from './types';
 import { STAGE_META, resolveHebci } from './vocabularies';
@@ -88,6 +88,7 @@ export function activityMatchesQuery(a: Activity, q: ActivityQuery): boolean {
   if (q.supportRequestedOnly && !a.supportRequested) return false;
   if (q.hebciEligibleOnly && !resolveHebci(a).eligible) return false;
   if (q.heatEligibleOnly && !a.heatEligible) return false;
+  if (q.reachToConfirmOnly && a.deliver?.legacyReach === undefined) return false;
   if (q.contributorEmail && !isContributor(a, q.contributorEmail)) return false;
   if (q.leadEmail && leadOf(a).email !== q.leadEmail) return false;
   if (q.partnerId && !a.partnerIds.includes(q.partnerId)) return false;
@@ -145,7 +146,9 @@ const ACT_KEY_V1 = 'engage.activities.v1';
 const ACT_KEY_V2 = 'engage.activities.v2';
 const ACT_KEY_V3 = 'engage.activities.v3';
 const ACT_KEY_V4 = 'engage.activities.v4';
-const ACT_KEY = 'engage.activities.v5';
+const ACT_KEY_V5 = 'engage.activities.v5';
+const ACT_KEY = 'engage.activities.v6';
+const RESOURCES_KEY = 'engage.resources.v1';
 const META_KEY = 'engage.schemaVersion';
 
 /** v1 → v2: owner → contributors[0] as 'led'; partnerIds added;
@@ -195,6 +198,44 @@ function migrateActivityV4(old: Activity): Activity {
   return old;
 }
 
+/** v5 → v6: `actualReach` splits. Only what its form label made certain
+ *  is moved; anything else is held in `legacyReach` for the lead:
+ *    grant application            → amountRequested (the box said £)
+ *    media, written, digital      → onlineReach, if no attendance is held
+ *    equal to attendance (other types) → dropped, it said nothing more
+ *    everything else              → flagged, attendance untouched */
+export function migrateActivityV5(old: Activity): Activity {
+  const { actualReach, ...deliver } = (old.deliver ?? {}) as DeliverBlock & { actualReach?: number };
+  if (actualReach === undefined || actualReach === null) return old;
+  const online = ['media', 'written_output', 'digital_online'].includes(old.activityType);
+  const settled: Partial<DeliverBlock> =
+    old.activityType === 'grant_application' ? { amountRequested: actualReach }
+    : online && deliver.attendance === undefined ? { onlineReach: actualReach }
+    : !online && deliver.attendance === actualReach ? {}
+    : { legacyReach: actualReach };
+  return { ...old, deliver: { ...deliver, ...settled } };
+}
+
+/** Two seeded guides described the old single figure. Refresh them only
+ *  where the whole body is still exactly as shipped, so anything the
+ *  FSE team has reworded in the guidance library is left alone. */
+const OLD_REACH_GUIDANCE: Record<string, string> = {
+  'res-attendance': 'Reach is wider than attendance: include online views and downstream audiences under \u201cactual reach\u201d, and leave it blank rather than guessing.',
+  'res-nonevent-log': 'and use reach for its audience so far. Attendance can stay blank.',
+};
+function refreshReachGuidance() {
+  const raw = localStorage.getItem(RESOURCES_KEY);
+  if (!raw) return;
+  const next = (JSON.parse(raw) as Resource[]).map(r => {
+    const old = OLD_REACH_GUIDANCE[r.id];
+    const seeded = SEED_RESOURCES.find(s => s.id === r.id);
+    const asShipped = old && r.body?.endsWith(old)
+      && seeded?.body?.startsWith(r.body.slice(0, -old.length));
+    return asShipped ? { ...r, body: seeded!.body } : r;
+  });
+  localStorage.setItem(RESOURCES_KEY, JSON.stringify(next));
+}
+
 function runMigrations() {
   try {
     // v1 → v2 (owner → contributors, plannedDate backfill, points dropped)
@@ -220,10 +261,18 @@ function runMigrations() {
     }
     // v4 → v5 (verification — additive; closed records become verified)
     const v4 = localStorage.getItem(ACT_KEY_V4);
-    if (v4 && !localStorage.getItem(ACT_KEY)) {
+    if (v4 && !localStorage.getItem(ACT_KEY_V5) && !localStorage.getItem(ACT_KEY)) {
       const migrated = (JSON.parse(v4) as Activity[]).map(migrateActivityV4);
-      localStorage.setItem(ACT_KEY, JSON.stringify(migrated));
+      localStorage.setItem(ACT_KEY_V5, JSON.stringify(migrated));
       localStorage.removeItem(ACT_KEY_V4);
+    }
+    // v5 → v6 (reach split into in person and online)
+    const v5 = localStorage.getItem(ACT_KEY_V5);
+    if (v5 && !localStorage.getItem(ACT_KEY)) {
+      const migrated = (JSON.parse(v5) as Activity[]).map(migrateActivityV5);
+      localStorage.setItem(ACT_KEY, JSON.stringify(migrated));
+      localStorage.removeItem(ACT_KEY_V5);
+      refreshReachGuidance();
     }
     localStorage.setItem(META_KEY, String(SCHEMA_VERSION));
   } catch { /* a broken store falls back to seed on load */ }
@@ -299,7 +348,7 @@ export const db: Db = {
   priorities: new LocalCollection<StrategicPriority>('engage.priorities.v1', SEED_PRIORITIES),
   frameworks: new LocalCollection<CompetencyFramework>('engage.frameworks.v1', SEED_FRAMEWORKS),
   claims: new LocalCollection<EvidenceClaim>('engage.claims.v1', SEED_CLAIMS),
-  resources: new LocalCollection<Resource>('engage.resources.v1', SEED_RESOURCES),
+  resources: new LocalCollection<Resource>(RESOURCES_KEY, SEED_RESOURCES),
   evalCores: new LocalCollection<EvaluationCoreSet>('engage.evalcores.v1', SEED_EVAL_CORES),
   collabRequests: new LocalCollection<CollaborationRequest>('engage.collab.v1', SEED_COLLAB_REQUESTS),
 };

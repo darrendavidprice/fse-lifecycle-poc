@@ -88,9 +88,9 @@ regenerated file (see `docs/WORKFLOW.md`).
 ```bash
 npm ci
 npm run build                 # must be clean
-npm run smoke                 # 42 assertions
+npm run smoke                 # all assertions pass
 npx playwright install chromium
-npm run build && npm run test:journeys   # 40/40
+npm run build && npm run test:journeys   # every journey passes
 npm run preview               # serves the built app locally to eyeball it
 ```
 

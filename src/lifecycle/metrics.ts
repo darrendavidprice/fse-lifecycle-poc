@@ -1,5 +1,6 @@
 import type { Activity, AuditEntry } from '../data/types';
-import { ACTIONS, eventDateOf } from './engine';
+import { ACTIONS, eventDateOf, needsReachConfirmation } from './engine';
+import { deliverProfile } from '../data/vocabularies';
 import { isTerminal } from '../data/api';
 
 /* ============================================================
@@ -184,11 +185,30 @@ export function loggedPreDelivery(items: Activity[]): { pre: number; measured: n
   return { pre, measured, undated };
 }
 
-/** Reach with the attendance fallback: an activity with attendance
- *  logged but no separate reach figure counts its attendance rather
- *  than zero. */
-export function reachOf(a: Activity): number {
-  return a.deliver?.actualReach ?? a.deliver?.attendance ?? 0;
+/** The two reach figures (v6). Undefined means not recorded, which is
+ *  different from zero. An unconfirmed pre-v6 figure is in neither. */
+export function reachOf(a: Activity): { inPerson?: number; online?: number } {
+  if (deliverProfile(a.activityType).showAmount) return {};   // money, not people
+  return { inPerson: a.deliver?.attendance, online: a.deliver?.onlineReach };
+}
+
+export interface ReachTotals {
+  inPerson: number; online: number;
+  inPersonRecords: number; onlineRecords: number;   // how many records gave a figure
+  toConfirm: number;                                // records awaiting the lead
+}
+
+/** Totals kept apart: the same person can be in both audiences, so
+ *  there is deliberately no combined figure. */
+export function sumReach(items: Activity[]): ReachTotals {
+  const t: ReachTotals = { inPerson: 0, online: 0, inPersonRecords: 0, onlineRecords: 0, toConfirm: 0 };
+  for (const a of items) {
+    const r = reachOf(a);
+    if (r.inPerson !== undefined) { t.inPerson += r.inPerson; t.inPersonRecords++; }
+    if (r.online !== undefined) { t.online += r.online; t.onlineRecords++; }
+    if (needsReachConfirmation(a)) t.toConfirm++;
+  }
+  return t;
 }
 
 /** Stalled = live and sitting in its current stage past the threshold. */

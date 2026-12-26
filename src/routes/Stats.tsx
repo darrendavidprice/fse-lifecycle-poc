@@ -5,7 +5,7 @@ import type { Activity, Stage, DepartmentId } from '../data/types';
 import { DEPARTMENTS, ACTIVITY_TYPES, AUDIENCE_TYPES, STAGE_META, STAGE_ORDER, departmentLabel, audienceLabel, activityTypeLabel, resolveHebci } from '../data/vocabularies';
 import { isTerminal } from '../data/api';
 import {
-  evaluatedWithinWindow, loggedPreDelivery, approvalTurnaroundDays, median, reachOf,
+  evaluatedWithinWindow, loggedPreDelivery, approvalTurnaroundDays, median, sumReach,
   aggregateCoreResponses,
 } from '../lifecycle/metrics';
 import { compact } from '../lib/format';
@@ -84,10 +84,16 @@ export function Stats({ store }: { store: Store }) {
 
       <div className="tiles">
         <Stat label="Activities" value={String(s.total)} sub={`${s.live} in flight · ${s.closed} closed`} />
-        <Stat label="People reached" value={compact(s.reach)} sub="Reach, or attendance where reach unlogged" />
+        <Stat label="Reached in person" value={compact(s.reach.inPerson)} sub={`Attendance on ${s.reach.inPersonRecords} ${s.reach.inPersonRecords === 1 ? 'record' : 'records'}`} />
+        <Stat label="Reached online" value={compact(s.reach.online)} sub={`Online, broadcast or print, on ${s.reach.onlineRecords} ${s.reach.onlineRecords === 1 ? 'record' : 'records'}`} />
         <Stat label="Priority-audience activities" value={String(s.priority)} sub={`${pct(s.priority, s.total)} of all activity`} />
         <Stat label="Closed & reportable" value={String(s.closed)} sub="Signed off and locked" />
       </div>
+
+      <p className="muted small" style={{ marginTop: '0.75rem' }}>
+        In person and online are kept apart because the same people may be in both.
+        {s.reach.toConfirm > 0 && <> <Link to="/activities?scope=all&reach=1">{s.reach.toConfirm} {s.reach.toConfirm === 1 ? 'record has' : 'records have'} an earlier reach figure waiting for the lead to confirm</Link>, not counted here.</>}
+      </p>
 
       {/* Success criteria (from the brief) */}
       <section className="section">
@@ -179,7 +185,7 @@ export function Stats({ store }: { store: Store }) {
                       <Link className="heat-link" to={`/activities?scope=all&stage=${c.stage}&dept=${row.dept}`}
                         aria-label={`${departmentLabel(row.dept)}, ${STAGE_META[c.stage].label}: ${c.count} — open in the table`}>
                         <div className="heat" data-stage={c.stage}
-                          style={{ background: c.count === 0 ? 'rgba(40,29,43,0.04)' : mix(c.stage, c.count / maxHeat), color: c.count / maxHeat > 0.6 ? '#fff' : 'var(--c-ink)' }}
+                          style={{ background: c.count === 0 ? 'rgba(40,29,43,0.04)' : mix(c.stage, c.count / maxHeat), color: c.count / maxHeat > 0.6 ? STAGE_META[c.stage].tx : 'var(--c-ink)' }}
                           title={`${departmentLabel(row.dept)} · ${STAGE_META[c.stage].label}: ${c.count}`}>
                           {c.count || ''}
                         </div>
@@ -217,8 +223,8 @@ function BreakdownBars({ title, rows }: { title: string; rows: { label: string; 
         {top.map(r => (
           <div key={r.label}>
             <div className="spread" style={{ marginBottom: '3px' }}><span className="small">{r.label}</span><span className="small muted tnum">{r.count}</span></div>
-            <div style={{ height: '9px', borderRadius: '999px', background: 'rgba(40,29,43,0.07)', overflow: 'hidden' }}>
-              <div style={{ width: `${(r.count / max) * 100}%`, height: '100%', background: 'var(--c-purple)', borderRadius: '999px' }} />
+            <div style={{ height: '10px', borderBottom: '1px solid var(--c-line-strong)' }}>
+              <div style={{ width: `${(r.count / max) * 100}%`, height: '100%', background: 'var(--c-purple)' }} />
             </div>
           </div>
         ))}
@@ -235,7 +241,7 @@ function round1(n: number) { return Math.round(n * 10) / 10; }
 /** Blend a stage colour towards opaque by intensity (0–1) for the heatmap. */
 function mix(stage: Stage, intensity: number): string {
   const map: Record<Stage, string> = {
-    scoping: '151,97,253', plan: '9,118,113', deliver: '250,156,67',
+    scoping: '122,69,230', plan: '9,118,113', deliver: '250,156,67',
     report: '249,89,32', closed: '29,189,102', cancelled: '150,96,125',
   };
   const alpha = 0.15 + intensity * 0.85;
@@ -249,9 +255,7 @@ function summarise(items: Activity[], evalWindow: number) {
   const closed = items.filter(a => a.stage === 'closed').length;
   const cancelled = items.filter(a => a.stage === 'cancelled').length;
   const priority = items.filter(a => a.priorityAudience).length;
-  // Reach falls back to attendance where a separate reach figure was
-  // never logged (previously such activities contributed zero).
-  const reach = items.reduce((sum, a) => sum + reachOf(a), 0);
+  const reach = sumReach(items);
 
   const evalKpi = evaluatedWithinWindow(items, evalWindow);
   const preKpi = loggedPreDelivery(items);

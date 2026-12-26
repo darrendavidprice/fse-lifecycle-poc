@@ -4,19 +4,18 @@
    brand: purple #660099 over warm paper #F3F2E9 and aubergine ink,
    with a bold accent set used one-dominant-per-context. Each lifecycle
    stage owns one accent so the stage colour system lives in one place.
-   Fonts are free equivalents of M2035's geometric grotesque — swap for
-   the licensed brand face when confirmed.
+   Type is Hepta Slab for headings and Libre Franklin for everything else,
+   to be checked against the University's brand guidelines. They are bundled with the site
+   (imported in main.tsx), not fetched from a font service.
    ============================================================ */
-
-@import url('https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap');
 
 :root {
   /* --- M2035 core --- */
   --c-paper: #F3F2E9;        /* warm off-white — main canvas */
-  --c-paper-2: #FBFAF4;      /* raised surface (cards) */
+  --c-paper-2: #FFFFFF;      /* raised surface (cards) */
   --c-ink: #281D2B;          /* aubergine near-black — text + dark surfaces */
   --c-ink-2: #4A3E4E;        /* secondary text */
-  --c-ink-3: #7A6E7E;        /* muted / captions */
+  --c-ink-3: #675B6B;        /* muted / captions, 5.7:1 on paper */
 
   --c-purple: #660099;       /* UoM purple — primary actions, brand */
   --c-purple-bright: #7d1bb5;
@@ -64,18 +63,19 @@
   --c-focus: #660099;
   --c-attention: #FF334C;    /* overdue / needs action */
   --c-attention-soft: #ffdfe3;
+  --c-late: #C4152F;         /* attention colour dark enough for text */
   --c-ok: #1DBD66;
-  --c-line: rgba(40, 29, 43, 0.14);
-  --c-line-strong: rgba(40, 29, 43, 0.26);
+  --c-line: #D5D0CF;
+  --c-line-strong: #857A88;  /* 3:1 or better: field and button edges */
   --c-line-dark: rgba(243, 242, 233, 0.18);
 
   /* --- Type --- */
-  --font-display: 'Archivo', system-ui, sans-serif;  /* headings, wordmark */
-  --font-body: 'Inter', system-ui, -apple-system, sans-serif;  /* body + data */
-  --fs-900: clamp(2.2rem, 5vw, 3.4rem);
-  --fs-800: clamp(1.7rem, 3.4vw, 2.4rem);
-  --fs-700: clamp(1.35rem, 2.4vw, 1.7rem);
-  --fs-600: 1.2rem;
+  --font-display: 'Hepta Slab', Rockwell, serif;  /* headings, wordmark */
+  --font-body: 'Libre Franklin', system-ui, sans-serif;  /* body + data */
+  --fs-900: clamp(2rem, 4.2vw, 2.9rem);
+  --fs-800: clamp(1.6rem, 3vw, 2.15rem);
+  --fs-700: 1.35rem;
+  --fs-600: 1.1rem;
   --fs-500: 1.02rem;
   --fs-400: 0.94rem;
   --fs-300: 0.82rem;
@@ -88,10 +88,13 @@
   --s-1: 0.25rem; --s-2: 0.5rem; --s-3: 0.75rem; --s-4: 1rem;
   --s-5: 1.5rem; --s-6: 2rem; --s-7: 3rem; --s-8: 4rem; --s-9: 6rem;
 
-  /* --- Radii & shadow — M2035 leans on generous rounded rectangles --- */
-  --r-sm: 8px; --r-md: 14px; --r-lg: 22px; --r-xl: 30px; --r-pill: 999px;
-  --shadow-1: 0 1px 3px rgba(40, 29, 43, 0.10), 0 4px 14px rgba(40, 29, 43, 0.06);
-  --shadow-2: 0 8px 30px rgba(40, 29, 43, 0.14);
+  /* --- Radii & shadow (v0.9.0) ---
+     Panels, fields and buttons are square. Rounded means a lifecycle
+     stage, so the stages stand out wherever they appear. */
+  --r-sm: 2px; --r-md: 2px; --r-lg: 2px; --r-xl: 2px; --r-pill: 2px;
+  --r-stage: 8px; --r-stage-lg: 14px; --r-stage-pill: 999px;
+  --shadow-1: none;
+  --shadow-2: 0 2px 0 var(--c-ink);   /* a hovered card */
 
   /* --- Layout --- */
   --maxw: 1240px;

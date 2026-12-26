@@ -82,7 +82,8 @@ export const ACTIVITY_TYPES: {
    Each activity type declares which Deliver semantics apply: an
    attended EVENT (a date it happened, a venue, attendance) or a
    produced OUTPUT (a date completed / published / submitted, a place
-   it lives, no attendance — reach still applies). The Deliver form
+   it lives). Which audience figures apply is per type (v6): in person,
+   online, both, or — for a grant application — neither. The Deliver form
    reads this; the engine's date logic (plannedDate → auto-eligible,
    deliver.eventDate = actuals) is untouched. */
 
@@ -94,8 +95,12 @@ export interface DeliverProfile {
   dateHint: string;
   placeLabel: string;       // label for deliver.venue
   placeHint?: string;
-  showAttendance: boolean;  // attendance + basis only make sense for events
-  reachLabel: string;       // reach applies to both, worded differently
+  showAttendance: boolean;  // people reached in person, + HE-BCI basis
+  attendanceLabel: string;
+  showOnline: boolean;      // people reached online, by broadcast or in print
+  onlineLabel: string;
+  onlineHint: string;
+  showAmount: boolean;      // grant applications: £ requested, not people
   stageBlurb: string;       // replaces the generic "what actually happened"
 }
 
@@ -105,7 +110,11 @@ const EVENT_PROFILE: DeliverProfile = {
   dateHint: 'The actual date — the forward plan lives in the Plan tab',
   placeLabel: 'Venue / location',
   showAttendance: true,
-  reachLabel: 'Total reach',
+  attendanceLabel: 'Attendance (in person)',
+  showOnline: true,
+  onlineLabel: 'Online reach',
+  onlineHint: 'Livestream, recording or broadcast audience. Leave out anyone in the room; leave blank if not known',
+  showAmount: false,
   stageBlurb: 'What actually happened',
 };
 
@@ -115,22 +124,32 @@ const OUTPUT_PROFILE: DeliverProfile = {
   dateHint: 'When the output was finished, released or submitted — the target date lives in the Plan tab',
   placeLabel: 'Where it lives',
   placeHint: 'URL, repository, venue of display, journal…',
-  showAttendance: false,
-  reachLabel: 'Total reach',
+  showAttendance: true,
+  attendanceLabel: 'Reached in person (if any)',
+  showOnline: true,
+  onlineLabel: 'Online reach (if any)',
+  onlineHint: 'Views, downloads or readers so far. Leave blank if not known',
+  showAmount: false,
   stageBlurb: 'The finished output',
 };
 
 /** Per-type overrides where the generic wording isn't right. */
 const DELIVER_OVERRIDES: Partial<Record<ActivityTypeId, Partial<DeliverProfile>>> = {
-  media: { dateLabel: 'Date aired / published', reachLabel: 'Audience reach' },
-  written_output: { dateLabel: 'Date published' },
+  media: {
+    dateLabel: 'Date aired / published', showAttendance: false,
+    onlineLabel: 'Online reach', onlineHint: 'Broadcast, online and print audiences all count here',
+  },
+  written_output: {
+    dateLabel: 'Date published', showAttendance: false,
+    onlineLabel: 'Online reach', onlineHint: 'Readers so far, online or in print',
+  },
   grant_application: {
     dateLabel: 'Date submitted', dateHint: 'When the application went in',
     placeLabel: 'Funder / scheme', placeHint: 'Who it went to',
-    reachLabel: 'Amount requested (£)',
+    showAttendance: false, showOnline: false, showAmount: true,
   },
   programme_participation: { dateLabel: 'Date completed', placeLabel: 'Programme / host' },
-  digital_online: { reachLabel: 'Views / participants' },
+  digital_online: { onlineLabel: 'Online reach (views / participants)', onlineHint: 'Leave blank if not known' },
 };
 
 const DELIVER_MODES: Record<ActivityTypeId, DeliverMode> = {

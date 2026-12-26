@@ -3,6 +3,7 @@ import type {
 } from '../data/types';
 import { isContributor, contributorRoleOf, leadOf } from '../data/types';
 import { isVerified } from './engine';
+import { reachOf, sumReach, type ReachTotals } from './metrics';
 
 /* ============================================================
    Achievements — a DERIVED, recomputable picture of one person's
@@ -29,7 +30,7 @@ export interface VolumeSummary {
   activities: number;
   led: number;
   verified: number;
-  reach: number;
+  reach: ReachTotals;      // in person and online, never combined
   priorityActivities: number;
   weightedScore: number;   // Σ (priority weight) over the person's activities
   tier: { label: string; index: number; next?: string; toNext?: number };
@@ -81,10 +82,6 @@ export function myActivities(email: string, activities: Activity[]): Activity[] 
   return activities.filter(a => isContributor(a, email) && a.stage !== 'cancelled');
 }
 
-function reachOf(a: Activity): number {
-  return a.deliver?.actualReach ?? a.deliver?.attendance ?? 0;
-}
-
 export function computeAchievements(
   email: string,
   activities: Activity[],
@@ -103,7 +100,7 @@ export function computeAchievements(
   }, 0);
   const led = mine.filter(a => contributorRoleOf(a, email) === 'led').length;
   const verified = mine.filter(isVerified).length;
-  const reach = mine.reduce((s, a) => s + reachOf(a), 0);
+  const reach = sumReach(mine);
   const priorityActivities = mine.filter(a => a.priorityAudience).length;
   const volume: VolumeSummary = {
     activities: mine.length, led, verified, reach, priorityActivities,
@@ -155,6 +152,12 @@ export function computeAchievements(
   };
 }
 
+/** "380 in person and 860 online". Leaves out anything not recorded. */
+function reachPhrase(r: { inPerson?: number; online?: number }): string {
+  return [r.inPerson ? `${r.inPerson.toLocaleString('en-GB')} in person` : '', r.online ? `${r.online.toLocaleString('en-GB')} online` : '']
+    .filter(Boolean).join(' and ');
+}
+
 /** The one-page CV summary (the §4a carrot) — plain markdown built
  *  entirely from the verified/self-reported record. Verified items are
  *  marked; nothing here needs the competency framework to be signed off. */
@@ -165,16 +168,17 @@ export function buildCvSummary(email: string, name: string, ach: AchievementSet,
     const when = (a.deliver?.eventDate ?? a.plannedDate ?? a.createdAt).slice(0, 7);
     const role = contributorRoleOf(a, email);
     const roleLabel = role === 'led' ? 'Lead' : role === 'co_delivered' ? 'Co-delivered' : role === 'evaluated' ? 'Evaluator' : role === 'mentored' ? 'Mentor' : 'Contributor';
-    const reach = reachOf(a);
+    const reach = reachPhrase(reachOf(a));
     const mark = isVerified(a) ? ' [verified]' : ' [self-reported]';
-    return `- **${a.title}** (${when}) — ${roleLabel}${reach ? `, reached ~${reach}` : ''}${mark}`;
+    return `- **${a.title}** (${when}) — ${roleLabel}${reach ? `, reached ${reach}` : ''}${mark}`;
   };
+  const totals = reachPhrase(ach.volume.reach);
   const lines: string[] = [];
   lines.push(`# Public & civic engagement — ${name}`);
   lines.push('');
   lines.push(`_Generated from the FSE Engage record. Verified items have been confirmed by the FSE Engagement team; self-reported items are the record-holder’s own account._`);
   lines.push('');
-  lines.push(`**Summary:** ${ach.volume.activities} engagement activities (${ach.volume.led} led, ${ach.volume.verified} verified), reaching approximately ${ach.volume.reach.toLocaleString('en-GB')} people. Achievement tier: ${ach.volume.tier.label}.`);
+  lines.push(`**Summary:** ${ach.volume.activities} engagement activities (${ach.volume.led} led, ${ach.volume.verified} verified)${totals ? `, reaching ${totals}` : ''}. Achievement tier: ${ach.volume.tier.label}.`);
   lines.push('');
   if (closed.length) {
     lines.push('## Completed activities');

@@ -1,12 +1,14 @@
 import { useMemo } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
+import { TableWrap } from '../components/TableWrap';
 import type { Store } from '../store';
 import type { Activity, Stage, DepartmentId, ActivityTypeId, AudienceTypeId } from '../data/types';
 import { leadOf } from '../data/types';
 import { STAGE_META, STAGE_ORDER, DEPARTMENTS, ACTIVITY_TYPES, AUDIENCE_TYPES, departmentLabel, activityTypeLabel, resolveHebci } from '../data/vocabularies';
 import { StageChip } from '../components/StageRail';
 import { ApprovalBadge } from '../components/ActivityCard';
-import { gateOf, evaluationOverdue, eventHasPassed, eventDateOf } from '../lifecycle/engine';
+import { gateOf, evaluationOverdue, eventHasPassed, eventDateOf, needsReachConfirmation } from '../lifecycle/engine';
+import { reachOf } from '../lifecycle/metrics';
 import { isTerminal } from '../data/api';
 import { formatDate } from '../lib/format';
 import { useSettings } from '../lib/useSettings';
@@ -37,6 +39,7 @@ export function AllActivities({ store }: { store: Store }) {
   const stage = (params.get('stage') as Stage | null) ?? '';
   const hebciOnly = params.get('hebci') === '1';
   const heatOnly = params.get('heat') === '1';
+  const reachOnly = params.get('reach') === '1';
   const text = params.get('q') ?? '';
   const scope = (params.get('scope') as 'live' | 'all' | 'terminal' | null) ?? (queue ? 'all' : 'live');
   const sortKey = (params.get('sort') as SortKey | null) ?? 'updated';
@@ -74,6 +77,7 @@ export function AllActivities({ store }: { store: Store }) {
       if (stage && a.stage !== stage) return false;
       if (hebciOnly && !resolveHebci(a).eligible) return false;
       if (heatOnly && !a.heatEligible) return false;
+      if (reachOnly && !needsReachConfirmation(a)) return false;
       if (text) {
         const t = text.toLowerCase();
         const hit = a.title.toLowerCase().includes(t)
@@ -86,7 +90,7 @@ export function AllActivities({ store }: { store: Store }) {
     const cmp = comparators[sortKey];
     rows.sort((x, y) => (sortDir === 'asc' ? cmp(x, y) : cmp(y, x)));
     return rows;
-  }, [items, queue, scope, dept, type, aud, stage, hebciOnly, heatOnly, text, evalWindow, sortKey, sortDir]);
+  }, [items, queue, scope, dept, type, aud, stage, hebciOnly, heatOnly, reachOnly, text, evalWindow, sortKey, sortDir]);
 
   if (!items) return <Loading />;
 
@@ -100,12 +104,13 @@ export function AllActivities({ store }: { store: Store }) {
 
   function exportCsv() {
     const esc = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`;
-    const header = ['Title', 'Lead', 'Lead email', 'Department', 'Type', 'Stage', 'Approval', 'Planned date', 'Delivered date', 'Attendance', 'Reach', 'HE-BCI eligible', 'HEAT in scope', 'HEAT uploaded', 'Created', 'Updated'];
+    const header = ['Title', 'Lead', 'Lead email', 'Department', 'Type', 'Stage', 'Approval', 'Planned date', 'Delivered date', 'Reached in person', 'In person basis', 'Reached online', 'Earlier reach figure to confirm', 'Amount requested (£)', 'HE-BCI eligible', 'HEAT in scope', 'HEAT uploaded', 'Created', 'Updated'];
     const lines = filtered.map(a => [
       a.title, leadOf(a).name, leadOf(a).email, departmentLabel(a.department),
       activityTypeLabel(a.activityType), STAGE_META[a.stage].label, a.approval,
       a.plannedDate ?? '', a.deliver?.eventDate ?? '',
-      a.deliver?.attendance ?? '', a.deliver?.actualReach ?? '',
+      reachOf(a).inPerson ?? '', a.deliver?.attendanceBasis ?? '', reachOf(a).online ?? '',
+      a.deliver?.legacyReach ?? '', a.deliver?.amountRequested ?? '',
       resolveHebci(a).eligible ? 'yes' : 'no',
       a.heatEligible ? 'yes' : 'no',
       a.heatEligible ? (a.deliver?.heat?.uploadedToHeat ? (a.deliver.heat.uploadDate ?? 'yes') : 'no') : '',
@@ -165,6 +170,7 @@ export function AllActivities({ store }: { store: Store }) {
           <div className="cluster" style={{ marginTop: '0.75rem', gap: '1.25rem' }}>
             <label className="checkline" style={{ margin: 0 }}><input type="checkbox" checked={hebciOnly} onChange={e => setParam('hebci', e.target.checked ? '1' : '')} /><span>HE-BCI eligible only</span></label>
             <label className="checkline" style={{ margin: 0 }}><input type="checkbox" checked={heatOnly} onChange={e => setParam('heat', e.target.checked ? '1' : '')} /><span>HEAT in scope only</span></label>
+            <label className="checkline" style={{ margin: 0 }}><input type="checkbox" checked={reachOnly} onChange={e => setParam('reach', e.target.checked ? '1' : '')} /><span>Reach to confirm only</span></label>
           </div>
         </div>
       )}
@@ -177,7 +183,7 @@ export function AllActivities({ store }: { store: Store }) {
       {filtered.length === 0 ? (
         <div className="empty"><h3>Nothing matches</h3><p className="muted">Try widening the filters.</p></div>
       ) : (
-        <div className="table-wrap">
+        <TableWrap>
           <table className="data">
             <thead>
               <tr>
@@ -206,7 +212,7 @@ export function AllActivities({ store }: { store: Store }) {
               ))}
             </tbody>
           </table>
-        </div>
+        </TableWrap>
       )}
     </div>
   );

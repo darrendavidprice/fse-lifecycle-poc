@@ -174,11 +174,11 @@ function PostCard({ c, canManage, isFSE, muted, onEdit, onFilled, onWithdraw, on
   return (
     <article className="card" style={muted ? { opacity: 0.75 } : undefined} aria-label={`Collaboration request: ${c.title}`}>
       <div className="spread" style={{ alignItems: 'flex-start', gap: '1rem' }}>
-        <div>
+        <div style={{ flex: '1 1 420px', minWidth: 0 }}>
           <div className="cluster" style={{ gap: '0.4rem', marginBottom: '0.35rem' }}>
             {!live && <span className="badge badge--muted">{c.status === 'open' ? 'Expired' : c.status === 'filled' ? 'Filled' : 'Withdrawn'}</span>}
             {(c.activityTypes ?? []).map(t => <span key={t} className="tag">{activityTypeLabel(t)}</span>)}
-            {(c.audiences ?? []).map(x => <span key={x} className="tag" style={{ borderStyle: 'dashed' }}>{audienceLabel(x)}</span>)}
+            {(c.audiences ?? []).map(x => <span key={x} className="tag">{audienceLabel(x)}</span>)}
           </div>
           <h3 style={{ fontSize: 'var(--fs-600)', marginBottom: '0.35rem' }}>{c.title}</h3>
           <p className="small" style={{ marginBottom: '0.5rem' }}>{c.description}</p>

@@ -257,7 +257,7 @@ export const SEED_ACTIVITIES: Activity[] = [
       healthSafetyConfirmed: true, riskAssessmentConfirmed: true, accessibilityConfirmed: true,
     },
     chargeable: false,
-    deliver: { eventDate: iso(-2, 11), venue: 'University campus (outdoor trail)', attendance: 280, attendanceBasis: 'estimated', staffTimeDays: 4, actualReach: 280, adjustments: 'Added an extra clue station near the library after queueing.', observations: 'Strong family turnout; ran out of trail cards by mid-afternoon.' },
+    deliver: { eventDate: iso(-2, 11), venue: 'University campus (outdoor trail)', attendance: 280, attendanceBasis: 'estimated', staffTimeDays: 4, adjustments: 'Added an extra clue station near the library after queueing.', observations: 'Strong family turnout; ran out of trail cards by mid-afternoon.' },
     audit: [
       { at: iso(-40, 9), by: people.okoro.email, action: 'Created activity', toStage: 'scoping' },
       { at: iso(-30, 10), by: people.okoro.email, action: 'Advanced to Plan', fromStage: 'scoping', toStage: 'plan' },
@@ -276,8 +276,7 @@ export const SEED_ACTIVITIES: Activity[] = [
       deliveryFormat: 'Staffed stand, 2 days', evaluationApproach: 'Tally + short intercept surveys',
       healthSafetyConfirmed: true, riskAssessmentConfirmed: true, accessibilityConfirmed: true,
     },
-    // Attendance logged, no separate reach figure — exercises the
-    // Statistics reach fallback (attendance counts, not zero).
+    // Attendance logged, online reach not recorded (blank, not zero).
     deliver: { eventDate: iso(-20, 10), venue: 'Manchester Arndale', attendance: 1150, attendanceBasis: 'estimated', staffTimeDays: 9, observations: 'Great footfall; the self-healing polymer demo drew the biggest crowds.' },
     audit: [
       { at: iso(-35, 9), by: people.lee.email, action: 'Created activity', toStage: 'plan' },
@@ -301,7 +300,7 @@ export const SEED_ACTIVITIES: Activity[] = [
       healthSafetyConfirmed: true, riskAssessmentConfirmed: true, accessibilityConfirmed: true,
     },
     chargeable: false,
-    deliver: { eventDate: iso(-18, 18), venue: 'University Place, Theatre A', attendance: 380, attendanceBasis: 'actual', staffTimeDays: 2, actualReach: 1240, observations: 'Full house; lively Q&A ran 30 minutes over.' },
+    deliver: { eventDate: iso(-18, 18), venue: 'University Place, Theatre A', attendance: 380, attendanceBasis: 'actual', staffTimeDays: 2, onlineReach: 860, observations: 'Full house; lively Q&A ran 30 minutes over.' },
     report: {
       evaluationResponses: [
         { questionId: 'core-satisfaction', answer: '5' },
@@ -341,7 +340,7 @@ export const SEED_ACTIVITIES: Activity[] = [
       ),
       resourceRequest: 'Travel + volunteer coordination', healthSafetyConfirmed: true, riskAssessmentConfirmed: true, accessibilityConfirmed: true,
     },
-    deliver: { eventDate: iso(-14, 16), venue: 'Two partner schools', attendance: 34, attendanceBasis: 'actual', staffTimeDays: 6, actualReach: 34, observations: 'Retention strong across all 6 weeks in both schools.', heat: { consentFormsCollected: true, uploadedToHeat: false } },
+    deliver: { eventDate: iso(-14, 16), venue: 'Two partner schools', attendance: 34, attendanceBasis: 'actual', staffTimeDays: 6, observations: 'Retention strong across all 6 weeks in both schools.', heat: { consentFormsCollected: true, uploadedToHeat: false } },
     report: {
       evaluationResponses: [
         { questionId: 'core-satisfaction', answer: '4' },
@@ -378,7 +377,7 @@ export const SEED_ACTIVITIES: Activity[] = [
       deliveryFormat: 'Field sessions over a month', evaluationApproach: 'Data completeness + volunteer survey',
       healthSafetyConfirmed: true, riskAssessmentConfirmed: true, accessibilityConfirmed: true,
     },
-    deliver: { eventDate: iso(-25, 10), venue: 'River Mersey, Chorlton Water Park', attendance: 46, attendanceBasis: 'actual', staffTimeDays: 5, actualReach: 46, observations: 'Volunteers returned week on week; data quality high.' },
+    deliver: { eventDate: iso(-25, 10), venue: 'River Mersey, Chorlton Water Park', attendance: 46, attendanceBasis: 'actual', staffTimeDays: 5, observations: 'Volunteers returned week on week; data quality high.' },
     report: {
       quantMetrics: '46 volunteers, 210 samples, 12 sites.',
       qualFeedback: 'Strong sense of local ownership; several asked to continue.',
@@ -405,7 +404,7 @@ export const SEED_ACTIVITIES: Activity[] = [
       evaluationPlan: evalPlan([], 'Count + intercept survey'),
       healthSafetyConfirmed: true, riskAssessmentConfirmed: true, accessibilityConfirmed: true,
     },
-    deliver: { eventDate: iso(-55, 19), venue: 'Manchester Museum', attendance: 260, attendanceBasis: 'actual', staffTimeDays: 3, actualReach: 260, observations: 'Cloud chamber was the star of the night.' },
+    deliver: { eventDate: iso(-55, 19), venue: 'Manchester Museum', attendance: 260, attendanceBasis: 'actual', staffTimeDays: 3, observations: 'Cloud chamber was the star of the night.' },
     report: {
       evaluationResponses: [
         { questionId: 'core-satisfaction', answer: '5' },
@@ -442,7 +441,7 @@ export const SEED_ACTIVITIES: Activity[] = [
       deliveryFormat: 'Evening panel + workshop', evaluationApproach: 'Survey + follow-up interviews',
       healthSafetyConfirmed: true, riskAssessmentConfirmed: true, accessibilityConfirmed: true,
     },
-    deliver: { eventDate: iso(-45, 18), venue: 'Wythenshawe Forum', attendance: 90, attendanceBasis: 'actual', staffTimeDays: 2, actualReach: 90 },
+    deliver: { eventDate: iso(-45, 18), venue: 'Wythenshawe Forum', attendance: 90, attendanceBasis: 'actual', staffTimeDays: 2 },
     report: {
       quantMetrics: '90 attendees; 1 priorities document produced.',
       qualFeedback: 'Councillors valued direct resident input.',
@@ -467,7 +466,7 @@ export const SEED_ACTIVITIES: Activity[] = [
       deliveryFormat: 'School assemblies', evaluationApproach: 'Teacher forms + pupil poll',
       healthSafetyConfirmed: true, riskAssessmentConfirmed: true, accessibilityConfirmed: true,
     },
-    deliver: { eventDate: iso(-70, 10), venue: 'Twelve schools across Greater Manchester', attendance: 1480, attendanceBasis: 'actual', staffTimeDays: 10, actualReach: 1480, heat: { consentFormsCollected: true, uploadedToHeat: true, uploadDate: iso(-60).slice(0, 10) } },
+    deliver: { eventDate: iso(-70, 10), venue: 'Twelve schools across Greater Manchester', attendance: 1480, attendanceBasis: 'actual', staffTimeDays: 10, heat: { consentFormsCollected: true, uploadedToHeat: true, uploadDate: iso(-60).slice(0, 10) } },
     report: {
       quantMetrics: '1,480 pupils across 5 schools.',
       qualFeedback: 'Teachers rated relevance highly.',
@@ -526,7 +525,7 @@ export const SEED_ACTIVITIES: Activity[] = [
       healthSafetyConfirmed: true, riskAssessmentConfirmed: true, accessibilityConfirmed: true,
     },
     chargeable: true,
-    deliver: { eventDate: iso(-24, 19), venue: 'Runaway Brewery, Green Quarter', attendance: 95, attendanceBasis: 'actual', staffTimeDays: 1, actualReach: 95, observations: 'Packed out; ran a second Q&A.' },
+    deliver: { eventDate: iso(-24, 19), venue: 'Runaway Brewery, Green Quarter', attendance: 95, attendanceBasis: 'actual', staffTimeDays: 1, observations: 'Packed out; ran a second Q&A.' },
     audit: [
       { at: iso(-45, 9), by: people.price.email, action: 'Created activity', toStage: 'plan' },
       { at: iso(-26, 10), by: people.price.email, action: 'Advanced to Deliver', fromStage: 'plan', toStage: 'deliver' },
@@ -797,7 +796,8 @@ export const SEED_RESOURCES: Resource[] = [
     summary: 'Counts vs estimates, and why the basis matters for the HE-BCI return.',
     body: 'Record an actual headcount where you can (registration lists, clickers, door counts). '
       + 'Where you can\u2019t \u2014 festivals, exhibitions, drop-ins \u2014 a good-faith estimate is fine: mark the basis as \u201cestimated\u201d. '
-      + 'Reach is wider than attendance: include online views and downstream audiences under \u201cactual reach\u201d, and leave it blank rather than guessing.',
+      + 'Record online reach separately: livestream and recording views, broadcast audiences, readers. Leave out anyone already counted in the room, '
+      + 'and leave it blank rather than guessing. The two figures are reported side by side and never added together.',
     targeting: { stages: ['deliver'] } }),
   R({ id: 'res-effort', title: 'Recording effort \u2014 planning vs delivery time', kind: 'guide', status: 'live',
     summary: 'What counts where, in days (1 day = 8 hours), across everyone involved.',
@@ -809,7 +809,7 @@ export const SEED_RESOURCES: Resource[] = [
     summary: 'Creative works, kit, and writing: what \u201cdelivery\u201d means when there\u2019s no event date.',
     body: 'For produced outputs \u2014 an art piece, a kit, a written piece, a submitted grant application \u2014 \u201cDeliver\u201d means the thing exists or was submitted. '
       + 'Use the date it was completed/published/submitted as the delivered date, put where it lives (gallery, URL, repository) in \u201cvenue\u201d, '
-      + 'and use reach for its audience so far. Attendance can stay blank.',
+      + 'and record its audience so far where the form asks for it: online for views, downloads and readers, in person for visitors or users. A grant application asks for the amount requested instead.',
     targeting: { stages: ['deliver'], activityTypes: ['creative_work', 'written_output', 'artefact_kit', 'grant_application', 'programme_participation', 'media', 'digital_online'] } }),
   R({ id: 'res-media-consent', title: 'Photography, consent & media permissions', kind: 'policy', status: 'live',
     summary: 'When you need written consent for photos and film, and how to handle children\u2019s images.',

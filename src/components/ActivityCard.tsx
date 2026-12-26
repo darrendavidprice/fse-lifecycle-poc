@@ -1,9 +1,9 @@
 import { Link } from 'react-router-dom';
 import type { Activity, ContributorRole } from '../data/types';
-import { StageRail, StageChip } from './StageRail';
+import { StageRail, StageRibbon } from './StageRail';
 import { departmentLabel, activityTypeLabel } from '../data/vocabularies';
 import { formatDate } from '../lib/format';
-import { gateOf, evaluationOverdue, eventDateOf } from '../lifecycle/engine';
+import { gateOf, evaluationOverdue, eventDateOf, needsReachConfirmation } from '../lifecycle/engine';
 import { contributorRoleLabel } from '../data/vocabularies';
 
 /** Badge showing whether an activity needs FSE attention. */
@@ -32,10 +32,11 @@ export function ActivityCard({ a, to, viewerRole }: {
       <article className="card">
         <div className="acard__top">
           <h3 className="acard__title">{a.title}</h3>
-          <StageChip stage={a.stage} />
+          <StageRibbon stage={a.stage} />
         </div>
         <div className="cluster" style={{ gap: '0.4rem' }}>
           <ApprovalBadge a={a} />
+          {viewerRole === 'led' && needsReachConfirmation(a) && <span className="badge badge--attention">Reach to confirm</span>}
           {a.priorityAudience && <span className="tag">Priority audience</span>}
           {viewerRole && viewerRole !== 'led' && <span className="tag">You: {contributorRoleLabel(viewerRole)}</span>}
         </div>

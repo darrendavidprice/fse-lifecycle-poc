@@ -72,7 +72,7 @@ export function PersonPicker({ items, myEmail, exclude, onAdd, addLabel = 'Add' 
       )}
       <div className="cluster">
         <input
-          className="input" style={{ maxWidth: '280px' }}
+          className="input" style={{ width: '280px' }}
           placeholder="colleague@manchester.ac.uk"
           value={email}
           onChange={e => setEmail(e.target.value)}

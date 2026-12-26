@@ -16,7 +16,7 @@ import {
   nextStage, needsApprovalToAdvance, planComplianceComplete, eventHasPassed,
   submitterActions, fseActions, evaluationOverdue, isVerified, ACTIONS,
   buildSubmitForSupport, buildSubmitForClosure, buildCloseSelf, buildRequestVerification,
-  buildApprove, buildVerify, buildSendBack,
+  buildApprove, buildVerify, buildSendBack, buildConfirmReach, needsReachConfirmation,
 } from '../lifecycle/engine';
 import { Loading } from './MyActivities';
 
@@ -123,10 +123,13 @@ export function ActivityDetail({ store }: { store: Store }) {
       {/* Action bar — role aware */}
       <ActionBar a={a} isFSE={isFSE} actorEmail={actor.email} onAction={mutate} nav={nav} />
 
+      {/* v6: an earlier reach figure the lead still has to split */}
+      {needsReachConfirmation(a) && <ReachConfirm key={a.id} a={a} actorEmail={actor.email} onAction={mutate} />}
+
       {/* Who + with whom (v2: contributors and partner organisations) */}
       <PeoplePanel a={a} store={store} locked={locked} actorEmail={actor.email} onAction={mutate} />
 
-      <div className="form__row" style={{ gridTemplateColumns: '1fr', gap: '2rem', marginTop: '2rem' }}>
+      <div className="form__row" style={{ gridTemplateColumns: 'minmax(0, 1fr)', gap: '2rem', marginTop: '2rem' }}>
         <div>
           <div className="detail-grid">
             <div>
@@ -142,7 +145,7 @@ export function ActivityDetail({ store }: { store: Store }) {
         </div>
 
         {/* History + notifications */}
-        <div className="form__row" style={{ gridTemplateColumns: '1fr 1fr', gap: '2rem' }}>
+        <div className="form__row" style={{ gap: '2rem' }}>
           <div className="card">
             <h3 style={{ fontSize: 'var(--fs-600)', marginBottom: '1rem' }}>History</h3>
             <AuditTrail a={a} />
@@ -254,7 +257,7 @@ function ActionBar({ a, isFSE, actorEmail, onAction, nav }: {
   );
 
   return (
-    <div className="card" data-stage={a.stage} style={{ borderColor: 'var(--stage)', borderWidth: '1.5px' }}>
+    <div className="card" data-stage={a.stage}>
       {isFSE && a.approval === 'pending' ? (
         <div className="stack">
           <div>
@@ -312,6 +315,62 @@ function nextStepHint(a: Activity): string {
   if (a.stage === 'deliver' && eventHasPassed(a)) return 'Your event date has passed — add what happened in the Deliver tab.';
   if (evaluationOverdue(a, 14)) return 'Evaluation is overdue. A short write-up keeps the record reportable.';
   return 'You can keep editing the stage details below at any time.';
+}
+
+/* ---------------- Earlier reach figure (v6) ---------------- */
+
+/** One figure used to cover everyone reached. Where the migration could
+ *  not tell what it meant, the lead says. The difference is shown as a
+ *  prompt, never filled in: it may include people who were not online. */
+function ReachConfirm({ a, actorEmail, onAction }: {
+  a: Activity; actorEmail: string;
+  onAction: (fn: () => Promise<Activity>) => Promise<void>;
+}) {
+  const { toast } = useToast();
+  const [inPerson, setInPerson] = useState('');
+  const [online, setOnline] = useState('');
+  const [err, setErr] = useState('');
+  const n = (x: number) => x.toLocaleString('en-GB');
+  const figure = a.deliver!.legacyReach!;
+  const attendance = a.deliver!.attendance;
+  const isLead = leadOf(a).email === actorEmail;
+  const num = (s: string) => (s.trim() === '' ? undefined : Number(s));
+
+  async function confirm() {
+    let change;
+    try { change = buildConfirmReach(a, actorEmail, { inPerson: num(inPerson), online: num(online) }); }
+    catch (e) { setErr((e as Error).message); return; }
+    await onAction(() => api.transition(a.id, change));
+    toast('Reach figures confirmed', { tone: 'success' });
+  }
+
+  return (
+    <section className={`noterow${err ? ' noterow--invalid' : ''}`} aria-label="Confirm the reach figures" style={{ marginTop: '1rem' }}>
+      <strong>Reach needs confirming</strong>
+      <p className="small">
+        This record holds an earlier reach figure of {n(figure)}
+        {attendance !== undefined ? ` and an attendance of ${n(attendance)}` : ' and no attendance'}.
+        In person and online are now recorded separately
+        {attendance !== undefined && figure > attendance && <>, and we can’t tell whether the other {n(figure - attendance)} were online</>}.
+        {' '}Until it’s confirmed, the earlier figure isn’t counted.
+      </p>
+      {isLead ? (
+        <>
+          <div className="cluster" style={{ alignItems: 'flex-end' }}>
+            {attendance === undefined && (
+              <div className="field"><label htmlFor="rc-inperson">People reached in person</label>
+                <input id="rc-inperson" type="number" min="0" className="input" value={inPerson} aria-invalid={!!err} aria-describedby={err ? 'rc-err' : undefined} onChange={e => { setInPerson(e.target.value); setErr(''); }} /></div>
+            )}
+            <div className="field"><label htmlFor="rc-online">People reached online</label>
+              <input id="rc-online" type="number" min="0" className="input" value={online} aria-invalid={!!err} aria-describedby={err ? 'rc-err' : undefined} onChange={e => { setOnline(e.target.value); setErr(''); }} /></div>
+            <button className="btn btn--primary btn--sm" onClick={() => void confirm()}>Confirm reach</button>
+          </div>
+          <span className="err" id="rc-err" role="alert">{err}</span>
+          <p className="form__hint">Enter 0 if there was no online audience. Broadcast and print count as online. This is added to the record’s history{a.stage === 'closed' ? ' and doesn’t reopen it' : ''}.</p>
+        </>
+      ) : <p className="small">{leadOf(a).name}, who leads this activity, needs to confirm it.</p>}
+    </section>
+  );
 }
 
 /* ---------------- Contributors + partners ---------------- */
@@ -556,10 +615,24 @@ function DeliverEditor({ a, locked, onSave, onDirty }: EditorProps) {
   const base: DeliverBlock = a.deliver ?? {};
   const [d, setD] = useState<DeliverBlock>(base);
   const dirty = JSON.stringify(d) !== JSON.stringify(base);
-  useEffect(() => { onDirty?.(dirty); }, [dirty, onDirty]);
+  // Confirming reach saves outside this form, so report again after any
+  // write to the record: other edits here may still be unsaved.
+  useEffect(() => { onDirty?.(dirty); }, [dirty, onDirty, a.updatedAt]);
+  // ...and take on the confirmed figures, or saving this form later
+  // would put the old one back.
+  const held = base.legacyReach;
+  const lastHeld = React.useRef(held);
+  useEffect(() => {
+    if (lastHeld.current === held) return;
+    lastHeld.current = held;
+    setD(prev => {
+      const { legacyReach: _settled, ...rest } = prev;
+      return { ...a.deliver, ...rest, attendance: rest.attendance ?? a.deliver?.attendance, onlineReach: a.deliver?.onlineReach };
+    });
+  }, [held, a.deliver]);
   // v3 (touchstone §2): the Deliver form adapts to the activity type —
-  // an attended event asks for a venue and attendance; a produced
-  // output asks when it was completed and where it lives. Same data
+  // an attended event asks for a venue; a produced output asks when it
+  // was completed and where it lives; audience figures follow the type. Same data
   // shape underneath; the profile is data on the type vocabulary.
   const prof = deliverProfile(a.activityType);
   return (
@@ -571,7 +644,7 @@ function DeliverEditor({ a, locked, onSave, onDirty }: EditorProps) {
         </div>
         {prof.showAttendance && (
           <div className="form__row">
-            <Field label="Attendance (in person)"><input type="number" className="input" value={d.attendance ?? ''} disabled={locked} onChange={e => setD({ ...d, attendance: e.target.value === '' ? undefined : Number(e.target.value) })} /></Field>
+            <Field label={prof.attendanceLabel}><input type="number" min="0" className="input" value={d.attendance ?? ''} disabled={locked} onChange={e => setD({ ...d, attendance: e.target.value === '' ? undefined : Number(e.target.value) })} /></Field>
             <Field label="Attendance basis" hint="HE-BCI: estimates are fine for festivals and exhibitions">
               <select className="input" value={d.attendanceBasis ?? ''} disabled={locked} onChange={e => setD({ ...d, attendanceBasis: e.target.value === '' ? undefined : e.target.value as 'actual' | 'estimated' })}>
                 <option value="">Not recorded</option>
@@ -583,7 +656,16 @@ function DeliverEditor({ a, locked, onSave, onDirty }: EditorProps) {
         )}
         <div className="form__row">
           <Field label="Staff time (days)" hint={`HE-BCI: academic staff time. ${hoursHint(d.staffTimeDays)}`}><input type="number" min="0" step="0.5" className="input" value={d.staffTimeDays ?? ''} disabled={locked} onChange={e => setD({ ...d, staffTimeDays: e.target.value === '' ? undefined : Number(e.target.value) })} /></Field>
-          <Field label={prof.reachLabel} hint={prof.mode === 'event' ? 'Include online / downstream reach' : 'Audience so far — views, readers, visitors'}><input type="number" className="input" value={d.actualReach ?? ''} disabled={locked} onChange={e => setD({ ...d, actualReach: e.target.value === '' ? undefined : Number(e.target.value) })} /></Field>
+          {prof.showOnline && (
+            <Field label={prof.onlineLabel} hint={held !== undefined ? 'Confirm the earlier reach figure at the top of this record first' : prof.onlineHint}>
+              <input type="number" min="0" className="input" value={d.onlineReach ?? ''} disabled={locked || held !== undefined} onChange={e => setD({ ...d, onlineReach: e.target.value === '' ? undefined : Number(e.target.value) })} />
+            </Field>
+          )}
+          {prof.showAmount && (
+            <Field label="Amount requested (£)" hint="Kept apart from audience figures">
+              <input type="number" min="0" className="input" value={d.amountRequested ?? ''} disabled={locked} onChange={e => setD({ ...d, amountRequested: e.target.value === '' ? undefined : Number(e.target.value) })} />
+            </Field>
+          )}
         </div>
         <Field label="Adjustments from plan"><textarea className="input" value={d.adjustments ?? ''} disabled={locked} onChange={e => setD({ ...d, adjustments: e.target.value })} /></Field>
         <Field label="Observations"><textarea className="input" value={d.observations ?? ''} disabled={locked} onChange={e => setD({ ...d, observations: e.target.value })} /></Field>

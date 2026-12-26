@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { TableWrap } from '../components/TableWrap';
 import type { Store } from '../store';
 import type { Activity, Stage } from '../data/types';
 import { leadOf } from '../data/types';
-import { STAGE_META, STAGE_ORDER, departmentLabel } from '../data/vocabularies';
+import { STAGE_ORDER, departmentLabel, deliverProfile } from '../data/vocabularies';
 import { StageChip } from '../components/StageRail';
 import {
   gateOf, evaluationOverdue, eventHasPassed, eventDateOf,
@@ -14,7 +15,7 @@ import {
   daysInStage, byWaitingLongest, median, isStalled,
   AGEING_EMPHASIS_DAYS, SENTBACK_EMPHASIS_DAYS, STALLED_DAYS,
 } from '../lifecycle/metrics';
-import { api, db, isTerminal } from '../data/api';
+import { api, isTerminal } from '../data/api';
 import { useRole } from '../context/RoleContext';
 import { formatDate, relative } from '../lib/format';
 import { Loading } from './MyActivities';
@@ -81,14 +82,6 @@ export function Dashboard({ store }: { store: Store }) {
       await api.transition(id, buildRemindOverdue(a, actor.email));
     }
   });
-  const resetDemo = () => run(async () => {
-    if (!window.confirm('Reset ALL demo data (activities, partners, priorities, frameworks, claims) back to the seed?')) return;
-    await Promise.all([
-      db.activities.reset(), db.partners.reset(), db.priorities.reset(),
-      db.frameworks.reset(), db.claims.reset(), db.resources.reset(),
-      db.evalCores.reset(), db.collabRequests.reset(),
-    ]);
-  });
 
   return (
     <div className="container page">
@@ -105,7 +98,6 @@ export function Dashboard({ store }: { store: Store }) {
               {[7, 10, 14, 21, 30].map(n => <option key={n} value={n}>{n} days</option>)}
             </select>
           </div>
-          <button className="btn btn--ghost btn--sm" onClick={resetDemo} disabled={busy} title="Restore the illustrative seed data">Reset demo data</button>
         </div>
       </div>
 
@@ -113,7 +105,7 @@ export function Dashboard({ store }: { store: Store }) {
       <div className="tiles">
         <ActionTile to="/activities?queue=support" label="Support requests" count={supportGate.length} sub="Awaiting a decision" />
         <ActionTile to="/activities?queue=closure" label="Evaluations to sign off" count={closureGate.length} sub="Ready to close" />
-        <ActionTile to="/activities?queue=overdue" label="Overdue evaluations" count={overdue.length} sub={`Delivered > ${evalWindow} days ago`} />
+        <ActionTile late to="/activities?queue=overdue" label="Overdue evaluations" count={overdue.length} sub={`Delivered > ${evalWindow} days ago`} />
         <ActionTile to="/activities?queue=deliverlog" label="Awaiting delivery notes" count={awaitingDeliverLog.length} sub="Event date has passed" />
         <ActionTile to="/activities?queue=sentback" label="Awaiting resubmission" count={sentBack.length} sub="Sent back, not yet revised" />
       </div>
@@ -152,7 +144,7 @@ export function Dashboard({ store }: { store: Store }) {
               </button>
             </span>
           </div>
-          <div className="table-wrap">
+          <TableWrap>
             <table className="data">
               <thead><tr><th>Activity</th><th>Department</th><th>Stage</th><th>Delivered</th><th>Last reminded</th><th></th></tr></thead>
               <tbody>
@@ -174,7 +166,7 @@ export function Dashboard({ store }: { store: Store }) {
                 })}
               </tbody>
             </table>
-          </div>
+          </TableWrap>
           <p className="muted small" style={{ marginTop: '0.5rem' }}>Reminders are simulated: logged on the record and shown in its Notifications panel, addressed to the lead.</p>
         </section>
       )}
@@ -184,9 +176,9 @@ export function Dashboard({ store }: { store: Store }) {
         <section className="section">
           <div className="section__head">
             <h2 className="section__title">Awaiting resubmission</h2>
-            <span className="pill-count" style={{ background: 'var(--c-purple)' }}>{sentBack.length}</span>
+            <span className="pill-count">{sentBack.length}</span>
           </div>
-          <div className="table-wrap">
+          <TableWrap>
             <table className="data">
               <thead><tr><th>Activity</th><th>Department</th><th>Stage</th><th>What was asked</th><th>Sent back</th><th></th></tr></thead>
               <tbody>
@@ -205,7 +197,7 @@ export function Dashboard({ store }: { store: Store }) {
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableWrap>
           <p className="muted small" style={{ marginTop: '0.5rem' }}>These sit with the submitter. If one has waited too long, open it — a resubmission nudge action is on the backlog.</p>
         </section>
       )}
@@ -216,7 +208,7 @@ export function Dashboard({ store }: { store: Store }) {
         <div className="tiles">
           {pipeline.map(p => (
             <Link key={p.stage} to={`/activities?stage=${p.stage}`} className="tile tile--clickable" data-stage={p.stage}>
-              <span className="tile__label"><span className="stage-chip__dot" style={{ background: 'var(--stage)' }} aria-hidden /> {STAGE_META[p.stage].label}</span>
+              <span className="tile__label"><StageChip stage={p.stage} /></span>
               <span className="tile__value">{p.count}</span>
               <span className="tile__sub">
                 {p.count === 0 ? 'in progress'
@@ -232,7 +224,7 @@ export function Dashboard({ store }: { store: Store }) {
       {upcoming.length > 0 && (
         <section className="section">
           <div className="section__head"><h2 className="section__title">Coming up</h2></div>
-          <div className="table-wrap">
+          <TableWrap>
             <table className="data">
               <thead><tr><th>Activity</th><th>Department</th><th>Stage</th><th>Event date</th><th>When</th></tr></thead>
               <tbody>
@@ -247,7 +239,7 @@ export function Dashboard({ store }: { store: Store }) {
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableWrap>
         </section>
       )}
     </div>
@@ -303,11 +295,11 @@ function DecisionQueue({ kind, title, empty, items, busy, onApprove, onSendBack 
     <section className="section">
       <div className="section__head">
         <h2 className="section__title">{title}</h2>
-        {items.length > 0 && <span className="pill-count" style={{ background: 'var(--c-purple)' }}>{items.length}</span>}
+        {items.length > 0 && <span className="pill-count">{items.length}</span>}
       </div>
 
       {items.length === 0 ? <div className="empty"><p className="muted">{empty}</p></div> : (
-        <div className="table-wrap">
+        <TableWrap>
           {/* Batch bar */}
           {sel.size > 0 && (
             <div className="batchbar">
@@ -361,7 +353,7 @@ function DecisionQueue({ kind, title, empty, items, busy, onApprove, onSendBack 
               ))}
             </tbody>
           </table>
-        </div>
+        </TableWrap>
       )}
     </section>
   );
@@ -401,8 +393,12 @@ function QueueRow({ a, kind, busy, checked, onToggle, onApprove, sendingBack, on
             </td>
             <td>
               <span className="cluster" style={{ gap: '0.25rem' }}>
-                <CChip ok={a.deliver?.attendance !== undefined} label="Attendance" />
-                <CChip ok={a.deliver?.actualReach !== undefined} label="Reach" />
+                {deliverProfile(a.activityType).showAttendance && <CChip ok={a.deliver?.attendance !== undefined} label="In person" />}
+                {/* Many events have no online audience, so a blank is only
+                    flagged where online is the one figure asked for. */}
+                {deliverProfile(a.activityType).showOnline
+                  && (a.deliver?.onlineReach !== undefined || !deliverProfile(a.activityType).showAttendance)
+                  && <CChip ok={a.deliver?.onlineReach !== undefined} label="Online" />}
               </span>
             </td>
           </>
@@ -437,10 +433,10 @@ function QueueRow({ a, kind, busy, checked, onToggle, onApprove, sendingBack, on
 
 /* ---------------- Small display atoms ---------------- */
 
-function ActionTile({ to, label, count, sub }: { to: string; label: string; count: number; sub: string }) {
+function ActionTile({ to, label, count, sub, late }: { to: string; label: string; count: number; sub: string; late?: boolean }) {
   const attention = count > 0;
   return (
-    <Link to={to} className={`tile tile--clickable${attention ? ' tile--action' : ''}`}>
+    <Link to={to} className={`tile tile--clickable${attention ? ' tile--action' : ''}${late ? ' tile--late' : ''}`}>
       <span className="tile__label">{label}</span>
       <span className={`tile__value${attention ? ' tile__value--attention' : ''}`}>{count}</span>
       <span className="tile__sub">{sub}</span>

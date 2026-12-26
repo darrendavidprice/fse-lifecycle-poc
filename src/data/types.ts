@@ -43,11 +43,17 @@
    competency claims + milestone goals) is DERIVED from existing data,
    recomputable, and keyed by contributor identity (→ Entra OID at
    Stage 2), so no per-user rows are hand-kept.
+   v6 (2026-12-26, v0.8.0 round): reach split in two. `attendance` is
+   the in-person figure and `onlineReach` the online, broadcast or
+   print one; they are never added together, because audiences overlap.
+   A grant application's amount moves to `amountRequested`. The single
+   `actualReach` is gone: where its meaning was unclear the old figure
+   is held in `legacyReach` until the lead confirms it.
    ============================================================ */
 
 /** Bump when the persisted Activity shape changes incompatibly.
  *  The LocalStorage layer migrates old stores forward on load. */
-export const SCHEMA_VERSION = 5;
+export const SCHEMA_VERSION = 6;
 
 /** The five lifecycle stages, plus the two terminal states.
  *  `closed` and `cancelled` are terminal: `closed` = it happened and
@@ -457,21 +463,28 @@ export interface PlanBlock {
  *  programme participation — see DELIVER mode on the type vocabulary)
  *  the same fields carry completed-output semantics: `eventDate` is
  *  the date completed/published/submitted, `venue` is "where it
- *  lives" (URL, repository, venue of display), and attendance is not
- *  asked for. One shape, per-type field relevance — the form adapts,
+ *  lives" (URL, repository, venue of display), and the audience
+ *  figures asked for depend on the type. One shape, per-type field relevance — the form adapts,
  *  the engine's date logic is unchanged. */
 export interface DeliverBlock {
   eventDate?: string;           // ISO datetime the activity WAS delivered /
                                 //   the output was completed (actuals; the
                                 //   forward-looking date is Activity.plannedDate)
   venue?: string;               // where it happened / where the output lives
-  attendance?: number;
+  attendance?: number;          // people reached IN PERSON
   /** HE-BCI: whether the attendance figure is a count or an estimate
    *  (estimates are allowed for festivals/exhibitions). */
   attendanceBasis?: 'actual' | 'estimated';
   /** HE-BCI Table 5: academic staff time in DAYS (1 day = 8 hours). */
   staffTimeDays?: number;
-  actualReach?: number;         // incl. online / downstream reach
+  /** v6: people reached online, by broadcast or in print. Separate from
+   *  attendance and never added to it. Blank = not recorded, not zero. */
+  onlineReach?: number;
+  /** v6: grant applications only, in pounds. Never counted as people. */
+  amountRequested?: number;
+  /** v6: a pre-v6 reach figure whose split is unknown. Counted nowhere.
+   *  Cleared when the lead confirms it (engine: buildConfirmReach). */
+  legacyReach?: number;
   adjustments?: string;         // changes from plan
   observations?: string;
   mediaLinks?: string;          // links to photos/coverage (not hosted here)
@@ -592,6 +605,8 @@ export interface ActivityQuery {
   /** v4: statutory-return readiness filters. */
   hebciEligibleOnly?: boolean;
   heatEligibleOnly?: boolean;
+  /** v6: holds an earlier reach figure the lead has yet to confirm. */
+  reachToConfirmOnly?: boolean;
   /** Activities this person contributes to in ANY role ("my activities"). */
   contributorEmail?: string;
   /** Activities this person LEADS. */

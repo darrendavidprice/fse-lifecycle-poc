@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { TableWrap } from '../components/TableWrap';
 import type { Store } from '../store';
 import type {
   Resource, ResourceKind, ResourceTargeting, Stage,
@@ -86,8 +87,8 @@ export function Resources({ store }: { store: Store }) {
         />
       )}
 
-      <div className="table-wrap">
-        <table className="table">
+      <TableWrap>
+        <table className="data">
           <thead>
             <tr><th>Resource</th><th>Kind</th><th>Shown at</th><th>Shown for</th><th>Status</th><th></th></tr>
           </thead>
@@ -114,7 +115,7 @@ export function Resources({ store }: { store: Store }) {
             ))}
           </tbody>
         </table>
-      </div>
+      </TableWrap>
     </div>
   );
 }

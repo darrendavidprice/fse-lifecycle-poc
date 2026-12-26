@@ -24,6 +24,13 @@ export function StageChip({ stage, solid = false }: { stage: Stage; solid?: bool
   );
 }
 
+/** The card's status, as a ribbon across its top right corner. */
+export function StageRibbon({ stage }: { stage: Stage }) {
+  return (
+    <span className="ribbon" data-stage={stage}>{STAGE_META[stage].short}</span>
+  );
+}
+
 export function StageRail({ stage, variant = 'compact' }: { stage: Stage; variant?: 'compact' | 'full' }) {
   // Cancelled is off the main track — show a dedicated segment.
   if (stage === 'cancelled') {

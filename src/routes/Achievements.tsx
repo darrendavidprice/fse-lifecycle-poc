@@ -56,7 +56,7 @@ export function Achievements({ store }: { store: Store }) {
       </div>
 
       {/* Tier headline */}
-      <div className="card" data-stage="report" style={{ borderColor: 'var(--stage)', borderWidth: '1.5px', marginBottom: '1.5rem' }}>
+      <div className="card" style={{ borderColor: 'var(--c-ink)', marginBottom: '1.5rem' }}>
         <div className="spread" style={{ alignItems: 'center', flexWrap: 'wrap', gap: '1rem' }}>
           <div>
             <span className="eyebrow">Achievement tier</span>
@@ -65,7 +65,7 @@ export function Achievements({ store }: { store: Store }) {
           </div>
           <div className="cluster" style={{ gap: '0.4rem' }}>
             {['Getting started', 'Contributor', 'Established', 'Leading', 'Faculty exemplar'].map((label, i) => (
-              <span key={label} className="tag" style={{ opacity: i <= t.index ? 1 : 0.4, background: i <= t.index ? 'var(--stage-soft)' : undefined }}>{label}</span>
+              <span key={label} className={`tag ${i <= t.index ? 'tag--reached' : 'tag--next'}`}>{label}</span>
             ))}
           </div>
         </div>
@@ -74,7 +74,8 @@ export function Achievements({ store }: { store: Store }) {
       {/* Volume tiles */}
       <div className="tiles" style={{ marginBottom: '2rem' }}>
         <div className="tile"><span className="tile__label">Activities</span><span className="tile__value">{ach.volume.activities}</span><span className="tile__sub">{ach.volume.led} led · {ach.volume.verified} verified</span></div>
-        <div className="tile"><span className="tile__label">People reached</span><span className="tile__value">{compact(ach.volume.reach)}</span><span className="tile__sub">From your evaluations</span></div>
+        <div className="tile"><span className="tile__label">Reached in person</span><span className="tile__value">{compact(ach.volume.reach.inPerson)}</span><span className="tile__sub">Attendance you’ve recorded</span></div>
+        <div className="tile"><span className="tile__label">Reached online</span><span className="tile__value">{compact(ach.volume.reach.online)}</span><span className="tile__sub">Online, broadcast or print</span></div>
         <div className="tile"><span className="tile__label">Priority-audience work</span><span className="tile__value">{ach.volume.priorityActivities}</span><span className="tile__sub">Widening-participation reach</span></div>
         <div className="tile"><span className="tile__label">Milestones</span><span className="tile__value">{ach.goalsComplete}/{ach.goals.length}</span><span className="tile__sub">Big goals reached</span></div>
       </div>

@@ -50,7 +50,7 @@ export function App() {
 
   return (
     <ToastProvider>
-    <Layout>
+    <Layout onReset={store.refresh}>
       <Routes>
         {/* Submitter space */}
         <Route path="/" element={<MyActivities store={store} />} />
